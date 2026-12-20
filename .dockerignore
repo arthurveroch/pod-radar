@@ -1,0 +1,26 @@
+# Local secrets and credentials
+.env
+.env.*
+**/.env
+**/.env.*
+.npmrc
+**/.npmrc
+*.pem
+*.key
+
+# Git and generated artifacts
+.git
+.github
+node_modules
+.next
+src/generated
+next-env.d.ts
+*.tsbuildinfo
+*.log
+
+# Local tests, fixtures and reports are not required in the image
+tests
+coverage
+test-results
+playwright-report
+.test-tmp
