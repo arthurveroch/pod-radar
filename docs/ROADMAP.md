@@ -16,3 +16,6 @@ Advanced carrier checks, supplier credit reconciliation, further AI copy quality
 Shopify/Etsy sales/channel integration, provider benchmarks based on authorized representative data, agencies and multi-member workspace role permissions.
 
 No scraping, spam, automated merchant refunds, unapproved supplier messages or unauthorized direct print-provider contact.
+
+
+Updated after readiness phase: local database isolation, auth, synchronization and Stripe fixture tests are implemented/passing. Prioritize hosted staging + actual authorized API validation, stable PG17 CI, provider policy/evidence and remaining operational/legal launch gates; do not redo completed local work.

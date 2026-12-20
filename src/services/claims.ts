@@ -1,4 +1,4 @@
-import {db} from "@/lib/db";
+import {tenantTx,lockWorkspace} from "@/lib/db";
 import {ApiError} from "@/lib/session";
 import {approvalValid,draftInvestigation,payloadHash} from "./claim-draft";
 import {z} from "zod";
@@ -11,7 +11,8 @@ export const claimActionSchema=z.discriminatedUnion("action",[
   z.object({action:z.literal("financial"),id:z.string(),requestedMinor:z.number().int().min(0).max(100000000).nullable(),approvedMinor:z.number().int().min(0).max(100000000).nullable(),confirmedMinor:z.number().int().min(0).max(100000000).nullable(),currency:z.enum(["USD","EUR","GBP","CAD","AUD"]),source:z.string().trim().min(5).max(500)})
 ]);
 export async function claimAction(workspaceId:string,actor:string,input:z.infer<typeof claimActionSchema>){
-  return db().$transaction(async tx=>{
+  return tenantTx(workspaceId,async tx=>{
+    await lockWorkspace(tx,workspaceId);
     if(input.action==="prepare"){
       const incident=await tx.incident.findFirst({where:{id:input.incidentId,workspaceId},include:{order:true}});
       if(!incident)throw new ApiError(404,"Incident not found.");
@@ -39,7 +40,8 @@ export async function claimAction(workspaceId:string,actor:string,input:z.infer<
   });
 }
 export async function changeIncident(workspaceId:string,actor:string,id:string,action:"dismiss"|"reopen",reason:string){
-  await db().$transaction(async tx=>{
+  await tenantTx(workspaceId,async tx=>{
+    await lockWorkspace(tx,workspaceId);
     const i=await tx.incident.findFirst({where:{id,workspaceId}});if(!i)throw new ApiError(404,"Incident not found.");
     await tx.incident.update({where:{id:i.id},data:{state:action==="dismiss"?"dismissed":"detected"}});
     await tx.auditLog.create({data:{workspaceId,actor,action:"incident."+action,entityId:id,details:reason}});

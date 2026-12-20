@@ -7,6 +7,26 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pod
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: pod_radar_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pod -d pod_radar_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://pod:local_ci_only@127.0.0.1:5432/pod_radar_test
+      TEST_TENANT_DATABASE_URL: postgresql://pod_radar_tenant:local_ci_tenant_only@127.0.0.1:5432/pod_radar_test
+      PRINTIFY_BETA_ENABLED: "false"
+      BILLING_MODE: disabled
+      ENABLE_AI_DRAFTS: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,6 +35,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run db:deploy
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      - run: node --import tsx scripts/provision-test-db.ts
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium

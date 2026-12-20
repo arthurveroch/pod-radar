@@ -18,9 +18,9 @@ Modular monolith, MVC-inspired (the Next.js App Router is the web framework, not
 
 Flow: HTTP Route Handler -> session-derived workspace -> controller/service -> models/Prisma -> safe view DTO. Public views can be statically rendered. Private routes are dynamic, noindex. Browser interaction uses fetch to same-origin APIs, not direct storage. Demo owns no database rows.
 
-Provider adapter: `listShops`, `listOrders(shop,page)`, `normalizeOrder`, `capabilities`. Read-only. Pagination tracks the next completed page using Shop.cursor; a lease avoids ordinary concurrent sync. No historical events are fabricated: status observation starts from first import. Source and normalized status remain separate.
+Provider adapter: `listShops`, `listOrders(shop,page)`, `normalizeOrder`, `capabilities`. Read-only. Pagination tracks the next completed page using Shop.cursor; a random renewable lease and workspace advisory lock fence stale responses and serialize changes. Provider I/O is outside data-plane transactions. No historical events are fabricated: status observation starts from first import. Source and normalized status remain separate.
 
-Auth: single owner workspace, Better Auth user hooks plus idempotent on-demand provisioning, verified sessions. Multi-member roles and database RLS are future hardening. All existing services derive tenant ownership from the session or scoped worker. Database credentials must not be accessible to a frontend.
+Auth: single owner workspace, Better Auth user hooks plus idempotent on-demand provisioning, verified sessions. Multi-member roles remain future work. Tenant-facing data queries use tenantTx with transaction-local pod.workspace_id and a distinct restricted PostgreSQL role. Database policies and composite foreign keys enforce row and relation scope. Auth provisioning, worker scans, billing reconciliation and global rate buckets use the privileged control-plane connection; keep these entrypoints narrow. Database credentials must not be accessible to a frontend.
 
 Design: dark navy #101620, mint #62DFB1, light neutral app surface; native CSS Modules, responsive grids, accessible labels and status text. Page folders own their presentation; global CSS is restricted to reset/tokens/base typography.
 

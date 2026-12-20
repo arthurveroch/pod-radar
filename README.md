@@ -32,6 +32,7 @@ docker compose up -d db
 openssl rand -base64 32 # use for BETTER_AUTH_SECRET
 openssl rand -base64 32 # separate TOKEN_ENCRYPTION_KEY
 npm run db:deploy
+# Provision restricted DB login and run prisma/roles/tenant-grants.sql (see docs/PRODUCTION.md)
 npm run dev
 ```
 
@@ -46,7 +47,7 @@ npm run typecheck
 npm test
 npm run build
 npx playwright install chromium
-npm run test:e2e
+npm run test:e2e # starts the compiled app (build first)
 ```
 
 For workers, use `npm run worker` or call GET /api/jobs from a trusted scheduler with a Bearer CRON_SECRET every 15 minutes. Keep live functions disabled until the go/no-go checklist passes.
@@ -61,5 +62,7 @@ For workers, use `npm run worker` or call GET /api/jobs from a trusted scheduler
 - [Security and go/no-go](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [AI decision](docs/AI.md)
+- [Production readiness and external setup](docs/PRODUCTION.md)
+- [Verification evidence](docs/TESTING.md)
 
 This is a development baseline, not a production-ready SaaS. Fixture data is fictional; no real supplier compensation or payment is represented.
