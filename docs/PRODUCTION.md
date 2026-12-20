@@ -41,6 +41,12 @@ Do not paste any private key into GitHub issues, chat or source. Use hosting sec
 - JSON export is implemented and excludes credentials/Stripe IDs/tracking; account deletion remains support-operated and requires retention/billing policy. Merchant-provided free text may be present in their export.
 - Pilot five authorized merchants; measure false positives and real credits, not illustrative figures. Review quota and pricing, legal notices, current vendor terms and public launch approval.
 
+## Coolify (Dockerfile build pack)
+
+Use the repository root as the build context, `/Dockerfile` as the Dockerfile path and port `3000`. Set the health check to `GET /api/health` (liveness only). Supply secrets as runtime environment variables, not build arguments; the build does not need live API credentials. Keep the staging and production services separate, with HTTPS and the appropriate database roles.
+
+The container runs as an unprivileged user on Node 24. It deliberately retains Prisma CLI and tsx for manual migration and worker commands. Before accepting traffic, run `npm run check:env -- --production`, apply `npm run db:deploy` and the restricted-role grants from the database provisioning section. These are not triggered automatically on application startup. Configure a separate scheduler only after approval. Rebuild and smoke-test the image on an approved staging environment before routing production traffic.
+
 ## Rollback
 
 Disable feature flags first, stop scheduler, retain evidence, roll back app commit only if compatible with applied schema. Do not reverse migrations destructively; create a reviewed forward migration. In a suspected token leak revoke tokens at provider, rotate app secrets, investigate access and notify as legally required. Never log raw token or payment details.
