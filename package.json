@@ -15,9 +15,10 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "worker": "tsx src/workers/run.ts",
+    "worker": "node --import tsx src/workers/run.ts",
     "postinstall": "prisma generate",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:env": "node --import tsx scripts/check-env.ts"
   },
   "dependencies": {
     "next": "16.5.3",

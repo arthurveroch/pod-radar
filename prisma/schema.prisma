@@ -63,6 +63,7 @@ model Workspace {
   timezone String @default("UTC")
   alertEmail Boolean @default(true)
   dailyDigest Boolean @default(true)
+  betaAcceptedAt DateTime?
   stripeCustomerId String? @unique
   stripeSubscriptionId String? @unique
   subscriptionStatus String @default("free")
@@ -85,6 +86,9 @@ model Integration {
   lastError String?
   lastAttemptAt DateTime?
   leaseUntil DateTime?
+  leaseToken String?
+  nextSyncAt DateTime?
+  failureCount Int @default(0)
   createdAt DateTime @default(now())
 }
 model Shop {
@@ -96,16 +100,18 @@ model Shop {
   selected Boolean @default(false)
   cursor Int @default(1)
   auditComplete Boolean @default(false)
+  available Boolean @default(true)
   lastSyncAt DateTime?
   orders Order[]
   @@unique([workspaceId,externalId])
+  @@unique([id,workspaceId])
 }
 model Order {
   id String @id @default(cuid())
   workspaceId String
   workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   shopId String
-  shop Shop @relation(fields:[shopId],references:[id],onDelete:Cascade)
+  shop Shop @relation(fields:[shopId,workspaceId],references:[id,workspaceId],onDelete:Cascade)
   externalId String
   label String
   provider String?
@@ -116,6 +122,7 @@ model Order {
   shippedAt DateTime?
   statusSince DateTime?
   observedAt DateTime
+  importedAt DateTime @default(now())
   costMinor Int?
   currency String?
   tracking String?
@@ -125,7 +132,9 @@ model Order {
   observations Observation[]
   claim Claim?
   @@unique([shopId,externalId])
+  @@unique([id,workspaceId])
   @@index([workspaceId,createdAt])
+  @@index([workspaceId,importedAt])
 }
 model Observation {
   id String @id @default(cuid())
@@ -140,7 +149,7 @@ model Incident {
   workspaceId String
   workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   orderId String
-  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  order Order @relation(fields:[orderId,workspaceId],references:[id,workspaceId],onDelete:Cascade)
   kind String
   code String
   severity String
@@ -151,6 +160,7 @@ model Incident {
   updatedAt DateTime @updatedAt
   claim Claim?
   @@unique([orderId,kind])
+  @@unique([id,workspaceId,orderId])
   @@index([workspaceId,state])
 }
 model Claim {
@@ -159,8 +169,8 @@ model Claim {
   workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
   incidentId String @unique
   orderId String @unique
-  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
-  incident Incident @relation(fields:[incidentId],references:[id],onDelete:Cascade)
+  order Order @relation(fields:[orderId,workspaceId],references:[id,workspaceId],onDelete:Cascade)
+  incident Incident @relation(fields:[incidentId,workspaceId,orderId],references:[id,workspaceId,orderId],onDelete:Cascade)
   message String
   status String @default("draft")
   payloadHash String?
@@ -176,6 +186,8 @@ model Claim {
   confirmedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@unique([orderId,workspaceId])
+  @@unique([incidentId,workspaceId,orderId])
   @@index([workspaceId,status])
 }
 model AuditLog {
@@ -206,4 +218,25 @@ model Notification {
 model StripeEvent {
   id String @id
   createdAt DateTime @default(now())
+}
+
+model RateLimit {
+  id String @id @default(cuid())
+  key String @unique
+  count Int
+  lastRequest BigInt
+}
+model RateBucket {
+  key String @id
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+model CheckoutAttempt {
+  workspaceId String @id
+  attemptId String @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  sessionId String?
+  url String?
 }

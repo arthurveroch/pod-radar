@@ -25,3 +25,8 @@ Audit default: <=250 accessible orders across <=90 days and one shop. Pro protot
 MVP business goals from the brief: 5 authorized pilot sellers, 1,000 orders analyzed, precision target >=90% on reviewed sample, zero duplicate/unapproved requests. These are targets, not claims of achieved performance.
 
 Release gates: documented legal permission for provider API, confirmed access; integration tests on staged Postgres, provider token and Stripe test account; rate-limit/replay/resilience and cross-tenant testing; accessibility and final policy review. See SECURITY.md.
+
+
+## Production-readiness progress
+
+The second iteration adds RLS/composite tenant constraints, restricted database role, authenticated export, atomic API quotas, DB-backed Better Auth limits, password-reset session revocation, email resend, explicit Printify consent and guided onboarding. Sync now uses page-atomic commits, renewable lease tokens, workspace locks, provider cooldown, fair bounded work and durable import metering. Billing is disabled by default; durable checkout attempts and signature/current-state reconciliation are implemented. The proposed Pro quota is now newly imported distinct orders in the UTC calendar month (existing refreshes do not consume quota); confirm this commercial definition before enabling Stripe. No external account or payment was used in development. See TESTING.md and PRODUCTION.md for evidence and outstanding acceptance.

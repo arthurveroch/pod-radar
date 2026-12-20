@@ -10,5 +10,5 @@ test("visitor opens real demo, filters incidents, reviews refund totals",async({
  await page.getByRole("link",{name:"Review",exact:true}).first().click();
  await expect(page.getByRole("heading",{name:"Why this was flagged"})).toBeVisible();
  await page.getByRole("link",{name:"Refunds",exact:true}).click();
- await expect(page.getByRole("heading",{name:"Confirmed refunds"})).toBeVisible().catch(async()=>{await expect(page.getByText("Confirmed refunds",{exact:true})).toBeVisible();});
+ await expect(page.getByText("Confirmed refunds",{exact:true})).toBeVisible();
 });

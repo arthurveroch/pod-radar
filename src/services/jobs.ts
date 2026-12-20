@@ -3,8 +3,10 @@ import {syncWorkspace} from "./integration";
 import {sendEmail} from "./email";
 export async function runJobs(){
   const p=db(),now=new Date();
-  const due=await p.integration.findMany({where:{OR:[{lastAttemptAt:null},{lastAttemptAt:{lt:new Date(now.getTime()-15*60000)}}]},select:{workspaceId:true},take:10});
-  for(const i of due){try{await syncWorkspace(i.workspaceId);}catch{/* status stored by service */}}
+  const due=process.env.PRINTIFY_BETA_ENABLED==="true"?await p.integration.findMany({where:{status:{not:"reauthorize"},NOT:{AND:[{status:{in:["audit_complete","quota_reached"]}},{workspace:{subscriptionStatus:{notIn:["active","trialing"]}}}]},AND:[{OR:[{nextSyncAt:null},{nextSyncAt:{lte:now}}]},{OR:[{leaseUntil:null},{leaseUntil:{lt:now}}]}],workspace:{shops:{some:{selected:true,available:true}}}},select:{workspaceId:true},orderBy:[{nextSyncAt:{sort:"asc",nulls:"first"}},{id:"asc"}],take:3}):[];
+  await p.rateBucket.deleteMany({where:{expiresAt:{lt:new Date(+now-86400000)}}});
+  await p.rateLimit.deleteMany({where:{lastRequest:{lt:BigInt(+now-7*86400000)}}});
+  await Promise.allSettled(due.map(i=>syncWorkspace(i.workspaceId)));
   const reminders=await p.claim.findMany({where:{status:{in:["sent","pending"]},sentAt:{lt:new Date(now.getTime()-7*86400000)}},select:{id:true,workspaceId:true}});
   for(const c of reminders){await p.notification.upsert({where:{workspaceId_eventKey:{workspaceId:c.workspaceId,eventKey:"claim-reminder:"+c.id}},create:{workspaceId:c.workspaceId,eventKey:"claim-reminder:"+c.id,subject:"Review an outstanding investigation",body:"An investigation has been open for at least 7 days. Review it in your POD Radar workspace."},update:{}});}
   // Once per local calendar day after 08:00, with a durable deduplication key.
@@ -18,7 +20,7 @@ export async function runJobs(){
     if(!count)continue;
     await p.notification.upsert({where:{workspaceId_eventKey:{workspaceId:w.id,eventKey:"digest:"+day}},create:{workspaceId:w.id,eventKey:"digest:"+day,subject:"Your daily POD Radar summary",body:count+" open incidents. Review the current evidence and actions in "+(process.env.APP_URL??"http://localhost:3000")+"/app/incidents"},update:{}});
   }
-  const pending=await p.notification.findMany({where:{status:"pending",nextAttemptAt:{lte:now},attempts:{lt:4}},include:{workspace:{include:{owner:true}}},take:50});
+  const pending=await p.notification.findMany({where:{status:"pending",nextAttemptAt:{lte:now},attempts:{lt:4}},include:{workspace:{include:{owner:true}}},orderBy:{nextAttemptAt:"asc"},take:25});
   for(const n of pending){
     if(n.eventKey.startsWith("digest:")?!n.workspace.dailyDigest:!n.workspace.alertEmail){await p.notification.update({where:{id:n.id},data:{status:"disabled"}});continue;}
     const acquired=await p.notification.updateMany({where:{id:n.id,status:"pending",nextAttemptAt:{lte:now}},data:{attempts:{increment:1},nextAttemptAt:new Date(now.getTime()+600000)}});
