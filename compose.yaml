@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pod
+      POSTGRES_PASSWORD: pod
+      POSTGRES_DB: pod_radar
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pod_data:/var/lib/postgresql/data
+volumes:
+  pod_data:

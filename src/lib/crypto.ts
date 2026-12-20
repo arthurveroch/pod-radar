@@ -1,0 +1,4 @@
+import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
+function key(){const k=Buffer.from(process.env.TOKEN_ENCRYPTION_KEY??"","base64");if(k.length!==32)throw new Error("Token encryption not configured");return k;}
+export function encryptToken(token:string,workspaceId:string){const iv=randomBytes(12);const c=createCipheriv("aes-256-gcm",key(),iv);c.setAAD(Buffer.from(workspaceId));return ["v1",iv.toString("base64"),c.update(token,"utf8","base64")+c.final("base64"),c.getAuthTag().toString("base64")].join(".");}
+export function decryptToken(value:string,workspaceId:string){const [v,iv,body,tag]=value.split(".");if(v!=="v1")throw new Error("Unknown token format");const c=createDecipheriv("aes-256-gcm",key(),Buffer.from(iv,"base64"));c.setAAD(Buffer.from(workspaceId));c.setAuthTag(Buffer.from(tag,"base64"));return c.update(body,"base64","utf8")+c.final("utf8");}

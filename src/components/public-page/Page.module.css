@@ -1,0 +1,1 @@
+.page{max-width:880px;margin:auto;padding:64px 24px;min-height:60vh;display:grid;gap:24px}.page h1{font-size:clamp(32px,5vw,48px)}.page h2{font-size:25px}.page p{font-size:16px}.page section{display:grid;gap:14px}.page ul{margin:0}.page a:not([class]){color:var(--green);text-decoration:underline}

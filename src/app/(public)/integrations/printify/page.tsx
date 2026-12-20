@@ -1,0 +1,4 @@
+import {PublicPage} from "@/components/public-page/PublicPage";
+import {ButtonLink} from "@/components/reusable-ui/ui";
+export const metadata={title:"Printify order monitoring integration"};
+export default function Page(){return <PublicPage title="Printify order monitoring"><p>POD Radar is independent of Printify. In the authorized private beta, merchants select their shop and import accessible orders through the official API.</p><h2>Read-only by design</h2><p>Monitor production and tracking exceptions, review evidence, then send any investigation yourself using official support. Public OAuth and API submissions are not enabled.</p><p>Learn about the official <a href="https://developers.printify.com/">Printify API</a>.</p><ButtonLink href="/free-order-audit">Start free audit</ButtonLink></PublicPage>;}

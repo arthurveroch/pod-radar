@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+}
+model User {
+  id String @id
+  name String
+  email String @unique
+  emailVerified Boolean @default(false)
+  image String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions Session[]
+  accounts Account[]
+  workspace Workspace?
+}
+model Session {
+  id String @id
+  expiresAt DateTime
+  token String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+model Account {
+  id String @id
+  accountId String
+  providerId String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken String?
+  refreshToken String?
+  idToken String?
+  accessTokenExpiresAt DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope String?
+  password String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+model Verification {
+  id String @id
+  identifier String
+  value String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([identifier])
+}
+model Workspace {
+  id String @id @default(cuid())
+  ownerId String @unique
+  owner User @relation(fields:[ownerId], references:[id], onDelete:Cascade)
+  createdAt DateTime @default(now())
+  timezone String @default("UTC")
+  alertEmail Boolean @default(true)
+  dailyDigest Boolean @default(true)
+  stripeCustomerId String? @unique
+  stripeSubscriptionId String? @unique
+  subscriptionStatus String @default("free")
+  stripeEventAt BigInt @default(0)
+  integration Integration?
+  shops Shop[]
+  orders Order[]
+  incidents Incident[]
+  claims Claim[]
+  logs AuditLog[]
+  notifications Notification[]
+}
+model Integration {
+  id String @id @default(cuid())
+  workspaceId String @unique
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  encryptedToken String
+  status String @default("connected")
+  lastSyncAt DateTime?
+  lastError String?
+  lastAttemptAt DateTime?
+  leaseUntil DateTime?
+  createdAt DateTime @default(now())
+}
+model Shop {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  externalId String
+  name String
+  selected Boolean @default(false)
+  cursor Int @default(1)
+  auditComplete Boolean @default(false)
+  lastSyncAt DateTime?
+  orders Order[]
+  @@unique([workspaceId,externalId])
+}
+model Order {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  shopId String
+  shop Shop @relation(fields:[shopId],references:[id],onDelete:Cascade)
+  externalId String
+  label String
+  provider String?
+  status String
+  sourceStatus String
+  createdAt DateTime?
+  productionAt DateTime?
+  shippedAt DateTime?
+  statusSince DateTime?
+  observedAt DateTime
+  costMinor Int?
+  currency String?
+  tracking String?
+  carrier String?
+  items Json
+  incidents Incident[]
+  observations Observation[]
+  claim Claim?
+  @@unique([shopId,externalId])
+  @@index([workspaceId,createdAt])
+}
+model Observation {
+  id String @id @default(cuid())
+  orderId String
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  status String
+  observedAt DateTime @default(now())
+  @@index([orderId,observedAt])
+}
+model Incident {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  orderId String
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  kind String
+  code String
+  severity String
+  state String @default("detected")
+  ruleVersion String
+  evidence String
+  detectedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  claim Claim?
+  @@unique([orderId,kind])
+  @@index([workspaceId,state])
+}
+model Claim {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  incidentId String @unique
+  orderId String @unique
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  incident Incident @relation(fields:[incidentId],references:[id],onDelete:Cascade)
+  message String
+  status String @default("draft")
+  payloadHash String?
+  approvedAt DateTime?
+  approvedBy String?
+  sentAt DateTime?
+  externalReference String?
+  requestedMinor Int?
+  approvedMinor Int?
+  confirmedMinor Int?
+  currency String?
+  verificationSource String?
+  confirmedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([workspaceId,status])
+}
+model AuditLog {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  actor String
+  action String
+  entityId String
+  details String?
+  createdAt DateTime @default(now())
+  @@index([workspaceId,createdAt])
+}
+model Notification {
+  id String @id @default(cuid())
+  workspaceId String
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  eventKey String
+  subject String
+  body String
+  status String @default("pending")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  sentAt DateTime?
+  @@unique([workspaceId,eventKey])
+  @@index([status,nextAttemptAt])
+}
+model StripeEvent {
+  id String @id
+  createdAt DateTime @default(now())
+}

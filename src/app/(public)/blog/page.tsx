@@ -1,0 +1,4 @@
+import {PublicPage} from "@/components/public-page/PublicPage";
+import {ButtonLink,Card} from "@/components/reusable-ui/ui";
+export const metadata={title:"Order monitoring guides"};
+export default function Page(){return <PublicPage title="Order monitoring guides"><Card><h2>What to check when an order is stuck in production</h2><p>Confirm the order status, time since production began, supplier estimates and any source-reported errors. A delay is not by itself proof of compensation eligibility. Contact official support for an updated estimate and verify the current policy.</p></Card><Card><h2>How to track a supplier refund</h2><p>Keep the amount requested, amount approved and verified credit separate. A partial credit is not a full refund. Retain the official reference and payment evidence.</p></Card><ButtonLink href="/free-order-audit">Audit your orders</ButtonLink></PublicPage>;}
